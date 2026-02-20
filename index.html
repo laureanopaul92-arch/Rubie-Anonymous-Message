@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Anonymous Message Portal</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+      color: white;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .main-container {
+      display: flex;
+      gap: 28px;
+      max-width: 1200px;
+      margin: 0 auto;
+      height: calc(100vh - 40px);
+    }
+    .left-panel, .right-panel {
+      background: rgba(0,0,0,0.38);
+      backdrop-filter: blur(12px);
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 32px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    }
+    .left-panel { flex: 1; max-width: 500px; }
+    .right-panel { flex: 1.8; display: flex; flex-direction: column; }
+
+    h1 {
+      font-size: 2.4rem;
+      margin-bottom: 16px;
+      text-align: center;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.5);
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 1.1rem;
+      opacity: 0.9;
+      margin-bottom: 32px;
+    }
+
+    .form-group { margin-bottom: 24px; }
+    label { display: block; margin-bottom: 10px; font-weight: 500; font-size: 1.05rem; }
+    input[type="text"], textarea {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.14);
+      color: white;
+      font-size: 1.1rem;
+      outline: none;
+      transition: all 0.25s;
+    }
+    input:focus, textarea:focus {
+      background: rgba(255,255,255,0.22);
+      box-shadow: 0 0 0 4px rgba(147,197,253,0.4);
+    }
+    textarea { min-height: 140px; resize: vertical; }
+    .char-count { text-align:right; font-size:0.95rem; margin-top:8px; opacity:0.85; }
+
+    .prompts {
+      margin-top: 12px;
+      font-size: 0.95rem;
+      opacity: 0.9;
+    }
+    .prompts button {
+      background: rgba(255,255,255,0.12);
+      border: none;
+      color: white;
+      padding: 6px 14px;
+      border-radius: 20px;
+      margin: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .prompts button:hover { background: rgba(147,197,253,0.3); }
+
+    .send-btn {
+      width:100%;
+      padding:16px;
+      background: white;
+      color: #1d4ed8;
+      font-size:1.15rem;
+      font-weight:700;
+      border:none;
+      border-radius:999px;
+      cursor:pointer;
+      transition:all 0.3s;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+    }
+    .send-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 30px rgba(29,78,216,0.5);
+    }
+
+    /* Inbox */
+    .inbox-header {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:24px;
+      flex-wrap:wrap;
+      gap:16px;
+    }
+    .inbox-header h2 { font-size:1.8rem; }
+    .search-box {
+      flex:1;
+      min-width:240px;
+      position:relative;
+    }
+    .search-box input {
+      width:100%;
+      padding:14px 16px 14px 48px;
+      background:rgba(255,255,255,0.14);
+      border:none;
+      border-radius:16px;
+      color:white;
+    }
+    .search-box i {
+      position:absolute;
+      left:18px;
+      top:50%;
+      transform:translateY(-50%);
+      color:rgba(255,255,255,0.7);
+    }
+
+    .messages-list {
+      flex:1;
+      overflow-y:auto;
+      padding-right:8px;
+    }
+    .message-item {
+      background:rgba(255,255,255,0.10);
+      border-radius:16px;
+      padding:18px 22px;
+      margin-bottom:18px;
+      transition:all 0.2s;
+    }
+    .message-item:hover {
+      background:rgba(255,255,255,0.16);
+      transform:translateX(6px);
+    }
+    .message-meta {
+      display:flex;
+      justify-content:space-between;
+      margin-bottom:10px;
+      font-size:0.95rem;
+      opacity:0.9;
+    }
+    .message-receiver { color: #bfdbfe; font-weight:600; }
+    .message-sender   { color: #93c5fd; font-weight:600; }
+    .message-time     { color:rgba(255,255,255,0.75); }
+    .message-text     { line-height:1.6; }
+
+    .success-message {
+      display:none;
+      margin-top:32px;
+      padding:24px;
+      background:rgba(59,130,246,0.28);
+      border-radius:16px;
+      color:#dbeafe;
+      font-size:1.25rem;
+      text-align:center;
+      font-weight:500;
+    }
+
+    .no-results {
+      text-align:center;
+      padding:60px 20px;
+      opacity:0.8;
+      font-size:1.15rem;
+    }
+
+    @media (max-width:960px) {
+      .main-container { flex-direction:column; }
+      .left-panel, .right-panel { max-width:100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="main-container">
+
+    <!-- LEFT: Send Message -->
+    <div class="left-panel">
+      <h1>Ask me anything</h1>
+      <div class="subtitle">Send anonymous messages to <span id="currentReceiver">your username</span></div>
+
+      <form id="sendForm">
+        <div class="form-group">
+          <label for="receiver">To (username)</label>
+          <input type="text" id="receiver" placeholder="@yourusername" required />
+        </div>
+
+        <div class="form-group">
+          <label for="message">Your message / question</label>
+          <textarea id="message" placeholder="Be real... I won't know who you are " maxlength="600" required></textarea>
+          <div class="char-count"><span id="charLeft">600</span> left</div>
+
+          <div class="prompts">
+            Quick prompts:
+            <button type="button" onclick="setPrompt('Rate me 1-10 honestly')">Rate me 1-10 honestly</button>
+            <button type="button" onclick="setPrompt('What\'s one thing you like about me?')">What's one thing you like about me?</button>
+            <button type="button" onclick="setPrompt('Spill the tea...')">Spill the tea...</button>
+          </div>
+        </div>
+
+        <button type="submit" class="send-btn">
+          <i class="fas fa-paper-plane"></i> Send Anonymously
+        </button>
+      </form>
+
+      <div class="success-message" id="successMsg">
+        <i class="fas fa-check-circle" style="margin-right:12px;"></i>
+        Sent to @<span id="sentTo"></span> — thanks for being real!
+      </div>
+    </div>
+
+    <!-- RIGHT: Inbox -->
+    <div class="right-panel">
+      <div class="inbox-header">
+        <h2>My Inbox</h2>
+        <div class="search-box">
+          <i class="fas fa-search"></i>
+          <input type="text" id="searchName" placeholder="Search username (receiver) or sender hint..." />
+        </div>
+      </div>
+
+      <div class="messages-list" id="messagesList"></div>
+    </div>
+
+  </div>
+
+  <script>
+    // Simulated messages (in real app = backend database)
+    let messages = [
+      { receiver: "alex", sender: "anon_472", time: "Feb 20, 2026 • 07:12 AM", text: "You're lowkey funny when you're not trying " },
+      { receiver: "maria", sender: "anon_918", time: "Feb 19, 2026 • 11:30 PM", text: "That story last night... chef's kiss " },
+      { receiver: "alex", sender: "anon_305", time: "Feb 19, 2026 • 4:45 PM", text: "Be honest: do you miss someone rn?" },
+      { receiver: "paul", sender: "anon_123", time: "Feb 18, 2026 • 9:20 PM", text: "Your playlist is actually fire ngl" }
+    ];
+
+    const messagesList = document.getElementById('messagesList');
+    const searchInput = document.getElementById('searchName');
+    const currentReceiverSpan = document.getElementById('currentReceiver');
+
+    function renderMessages(filter = '') {
+      messagesList.innerHTML = '';
+      const term = filter.toLowerCase().trim();
+
+      const filtered = messages.filter(msg => {
+        if (!term) return true;
+        return (
+          msg.receiver.toLowerCase().includes(term) ||
+          msg.sender.toLowerCase().includes(term)
+        );
+      });
+
+      if (filtered.length === 0) {
+        messagesList.innerHTML = '<div class="no-results">No messages found for that name...</div>';
+        return;
+      }
+
+      filtered.forEach(msg => {
+        const div = document.createElement('div');
+        div.className = 'message-item';
+        div.innerHTML = `
+          <div class="message-meta">
+            <span class="message-receiver">To: @${msg.receiver}</span>
+            <span class="message-time">${msg.time}</span>
+          </div>
+          <div class="message-meta">
+            <span class="message-sender">From: ${msg.sender}</span>
+          </div>
+          <div class="message-text">${msg.text}</div>
+        `;
+        messagesList.appendChild(div);
+      });
+    }
+
+    renderMessages(); // show all initially
+
+    searchInput.addEventListener('input', e => {
+      renderMessages(e.target.value);
+    });
+
+    // Character counter
+    const messageInput = document.getElementById('message');
+    const charLeft = document.getElementById('charLeft');
+    messageInput.addEventListener('input', () => {
+      charLeft.textContent = 600 - messageInput.value.length;
+    });
+
+    // Quick prompt buttons
+    function setPrompt(text) {
+      messageInput.value = text;
+      charLeft.textContent = 600 - text.length;
+      messageInput.focus();
+    }
+
+    // Send message simulation
+    document.getElementById('sendForm').addEventListener('submit', e => {
+      e.preventDefault();
+
+      const receiver = document.getElementById('receiver').value.trim();
+      const text = messageInput.value.trim();
+
+      if (!receiver) return alert("Please enter a username to send to");
+      if (!text) return alert("Write something real first ");
+
+      const anonId = "anon_" + Math.floor(Math.random() * 900 + 100);
+
+      messages.unshift({
+        receiver,
+        sender: anonId,
+        time: new Date().toLocaleString('en-US', { month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit', hour12:true }),
+        text
+      });
+
+      currentReceiverSpan.textContent = receiver;
+      renderMessages(searchInput.value.trim());
+
+      document.getElementById('sentTo').textContent = receiver;
+      const success = document.getElementById('successMsg');
+      success.style.display = 'block';
+      messageInput.value = '';
+      charLeft.textContent = 600;
+
+      setTimeout(() => success.style.display = 'none', 3800);
+    });
+  </script>
+
+</body>
+</html>
